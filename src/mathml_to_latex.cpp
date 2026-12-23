@@ -1005,12 +1005,22 @@ class Converter {
   std::string convert_mtext(const XmlNode* node, const StyleCtx& ctx) {
     std::string raw = node->text;
     if (raw.empty()) return "";
-    // Collapse internal newlines/tabs while keeping meaningful single spaces.
+    // Preserve intentional leading/trailing space in <mtext> (e.g. "<mtext>if </mtext><mi>x</mi>")
+    // while collapsing multi-line indentation whitespace cleanly.
+    const bool had_leading_space =
+        raw.front() == ' ' || (raw.size() >= 2 && static_cast<uint8_t>(raw[0]) == 0xC2 &&
+                               static_cast<uint8_t>(raw[1]) == 0xA0);
+    const bool had_trailing_space =
+        raw.back() == ' ' ||
+        (raw.size() >= 2 && static_cast<uint8_t>(raw[raw.size() - 2]) == 0xC2 &&
+         static_cast<uint8_t>(raw[raw.size() - 1]) == 0xA0);
     std::string clean = collapse_ws(raw);
     if (clean.empty()) {
       // Pure whitespace <mtext> </mtext> -> small math space
       return "\\ ";
     }
+    if (had_leading_space) clean.insert(clean.begin(), ' ');
+    if (had_trailing_space) clean.push_back(' ');
     // Split around invisible operators or centered dot if present.
     const auto cps = decode_utf8(clean);
     std::vector<std::string> segments;

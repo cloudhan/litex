@@ -164,6 +164,7 @@ void test_mathml_to_latex() {
         </mrow>
       </math>)");
     expect_contains(r_cases.latex, "\\begin{cases}", "cases detection");
+    expect_contains(r_cases.latex, "\\text{if }", "mtext preserves trailing space");
   }
 
   // Legacy <mfenced> with separators
