@@ -1,110 +1,129 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.20)
+project(litex VERSION 0.1.0 LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
+option(LITEX_BUILD_TESTS "Build litex unit and regression tests" ON)
 
-project(
-    microtex
-    VERSION 1.0.0
-    DESCRIPTION "A micro, fast, cross-platform, and embeddable LaTeX rendering library"
+set(LITEX_CORE_SRCS
+  lib/atom/atom.cpp
+  lib/atom/atom_accent.cpp
+  lib/atom/atom_basic.cpp
+  lib/atom/atom_box.cpp
+  lib/atom/atom_char.cpp
+  lib/atom/atom_delim.cpp
+  lib/atom/atom_fence.cpp
+  lib/atom/atom_font.cpp
+  lib/atom/atom_frac.cpp
+  lib/atom/atom_matrix.cpp
+  lib/atom/atom_misc.cpp
+  lib/atom/atom_operator.cpp
+  lib/atom/atom_root.cpp
+  lib/atom/atom_row.cpp
+  lib/atom/atom_scripts.cpp
+  lib/atom/atom_sideset.cpp
+  lib/atom/atom_space.cpp
+  lib/atom/atom_stack.cpp
+  lib/atom/atom_text.cpp
+  lib/atom/atom_vrow.cpp
+  lib/atom/atom_zstack.cpp
+  lib/atom/colors_def.cpp
+  lib/box/box.cpp
+  lib/box/box_factory.cpp
+  lib/box/box_group.cpp
+  lib/box/box_single.cpp
+  lib/core/debug_config.cpp
+  lib/core/formula.cpp
+  lib/core/formula_def.cpp
+  lib/core/glue.cpp
+  lib/core/localized_num.cpp
+  lib/core/parser.cpp
+  lib/core/split.cpp
+  lib/env/env.cpp
+  lib/env/units.cpp
+  lib/graphic/font_style.cpp
+  lib/graphic/graphic.cpp
+  lib/graphic/graphic_basic.cpp
+  lib/macro/macro.cpp
+  lib/macro/macro_accent.cpp
+  lib/macro/macro_colors.cpp
+  lib/macro/macro_def.cpp
+  lib/macro/macro_delims.cpp
+  lib/macro/macro_fonts.cpp
+  lib/macro/macro_frac.cpp
+  lib/macro/macro_misc.cpp
+  lib/macro/macro_scripts.cpp
+  lib/macro/macro_space.cpp
+  lib/macro/macro_styles.cpp
+  lib/otf/clm.cpp
+  lib/otf/glyph.cpp
+  lib/otf/otf.cpp
+  lib/otf/path.cpp
+  lib/render/builder.cpp
+  lib/render/render.cpp
+  lib/unimath/font_src.cpp
+  lib/unimath/math_type.cpp
+  lib/unimath/uni_char.cpp
+  lib/unimath/uni_font.cpp
+  lib/unimath/uni_symbol.cpp
+  lib/utils/string_utils.cpp
+  lib/utils/utf.cpp
+  lib/utils/utils.cpp
+  lib/microtex.cpp
 )
 
-# the API (and ABI) is compatible when MICROTEX_API_VERSION is the same
-set(MICROTEX_API_VERSION 1)
+set(LITEX_PUBLIC_SRCS
+  src/litex_engine.cpp
+  src/mathml_to_latex.cpp
+)
 
-if (MSVC) # MSVC Compat
-    add_compile_options("/utf-8")
-    # make binaries together
-    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
-    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
-endif ()
+add_library(litex STATIC
+  ${LITEX_CORE_SRCS}
+  ${LITEX_PUBLIC_SRCS}
+)
 
-####################
-#  compile option  #
-####################
-option(CAIRO "Build with CAIRO" OFF)
-option(BUILD_EXAMPLE_GTKMM "Build GTKMM example, only work with -DCAIRO=ON flag" OFF)
-option(GTK "Build with GTK" OFF)
-option(BUILD_EXAMPLE_GTKMM "Build GTK example, only work with -DCAIRO=ON and -DGTK=ON flag" OFF)
-option(QT "Build with Qt" OFF)
-option(BUILD_EXAMPLE_QT "Build Qt example, only work with -DQT=ON flag" OFF)
-option(BUILD_EXAMPLE_QTPNG "Build Qt png example, only work with -DQT=ON flag" OFF)
-option(GDI "Build with GDI" OFF)
-option(BUILD_EXAMPLE_WIN32 "Build Win32 GDI example, only work with -DGDI=ON flag" OFF)
-option(BUILD_EXAMPLE_MEMCHECK "Build memory check example" OFF)
-option(HAVE_LOG "If enable log" ON)
-if (HAVE_LOG)
-    add_definitions(-DHAVE_LOG)
-endif ()
-option(BUILD_STATIC "If build for static library" OFF)
-if (BUILD_STATIC)
-    set(_BUILD_STATIC ON)
-endif ()
+target_compile_features(litex PUBLIC cxx_std_17)
+set_target_properties(litex PROPERTIES
+  CXX_STANDARD 17
+  CXX_STANDARD_REQUIRED ON
+  CXX_EXTENSIONS OFF
+  POSITION_INDEPENDENT_CODE ON
+)
 
-include(MicroTeXInstall.cmake)
+target_include_directories(litex
+  PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include>
+  PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/lib
+)
 
-add_subdirectory(lib)
+target_compile_definitions(litex
+  PRIVATE
+    MICROTEX_STATIC
+    GLYPH_RENDER_TYPE=1
+    NOMINMAX
+    _CRT_SECURE_NO_WARNINGS
+)
 
-file(COPY res DESTINATION .)
+if(MSVC)
+  target_compile_options(litex PRIVATE /utf-8)
+  # Suppress third-party warnings inside legacy upstream MicroTeX files, keep /W3 on litex's own sources.
+  set_source_files_properties(${LITEX_CORE_SRCS} PROPERTIES COMPILE_OPTIONS "/w")
+  set_source_files_properties(${LITEX_PUBLIC_SRCS} PROPERTIES COMPILE_OPTIONS "/W3")
+else()
+  target_compile_options(litex PRIVATE -fexceptions)
+  set_source_files_properties(${LITEX_CORE_SRCS} PROPERTIES COMPILE_OPTIONS "-w")
+  set_source_files_properties(${LITEX_PUBLIC_SRCS} PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra")
+endif()
 
-#####################
-# optional features #
-#####################
-if (CAIRO)
-    add_subdirectory(platform/cairo)
-    if (BUILD_EXAMPLE_GTKMM)
-        add_subdirectory(example/gtkmm)
-    endif ()
-endif ()
-
-if (GTK)
-    if (CAIRO)
-        add_subdirectory(platform/gtk)
-        if (BUILD_EXAMPLE_GTK)
-            add_subdirectory(example/gtk)
-        endif ()
-    else ()
-        message(FATAL_ERROR "The GTK Widget requires CAIRO to be enabled")
-    endif ()
-endif ()
-
-if (QT)
-    add_subdirectory(platform/qt)
-    if (BUILD_EXAMPLE_QT)
-        add_subdirectory(example/qt)
-    endif ()
-    if (BUILD_EXAMPLE_QTPNG)
-        add_subdirectory(example/qtpng)
-    endif ()
-endif ()
-
-if (SKIA)
-    add_subdirectory(platform/skia)
-endif ()
-
-if (GDI)
-    add_subdirectory(platform/gdi_win)
-    if (BUILD_EXAMPLE_WIN32)
-        add_subdirectory(example/win32)
-    endif ()
-endif ()
-
-if (WASM)
-    add_subdirectory(platform/wasm)
-endif ()
-
-if (BUILD_EXAMPLE_MEMCHECK)
-    add_subdirectory(example/memcheck)
-endif ()
-
-################
-# installation #
-################
-
-# install resources
-install(DIRECTORY res/ DESTINATION share/microtex)
-
-# install prebuilt scripts
-install(FILES prebuilt/otf2clm.py DESTINATION bin)
-install(PROGRAMS prebuilt/otf2clm.sh DESTINATION bin RENAME otf2clm)
+if(LITEX_BUILD_TESTS AND CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
+  enable_testing()
+  add_executable(litex_tests tests/litex_tests.cpp)
+  target_link_libraries(litex_tests PRIVATE litex)
+  target_compile_definitions(litex_tests PRIVATE
+    LITEX_FONTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fonts"
+  )
+  if(MSVC)
+    target_compile_options(litex_tests PRIVATE /utf-8 /W3)
+  endif()
+  add_test(NAME litex_tests COMMAND litex_tests)
+endif()

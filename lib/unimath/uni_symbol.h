@@ -24,6 +24,9 @@ struct Symbol {
    * @return the symbol of the given name or null if not found
    */
   static const Symbol* get(const char* name);
+
+  /** Return pointer to the full sorted symbol table and its entry count. */
+  static const Symbol* all(int& count);
 };
 
 }  // namespace microtex

@@ -1,7 +1,6 @@
 #include "microtex.h"
 
 #include "core/formula.h"
-#include "otf/fontsense.h"
 #include "macro/macro.h"
 #include "utils/exceptions.h"
 #include "utils/string_utils.h"

@@ -35,6 +35,12 @@ public:
   /** Get the width of this render. */
   int getWidth() const;
 
+  /** Exact floating-point dimensions in pixels (no integer truncation). */
+  float getWidthF() const;
+  float getHeightF() const;
+  float getDepthF() const;
+  float getAscentF() const;
+
   /** Get the ratio of ascent to total height. */
   float getBaseline() const;
 

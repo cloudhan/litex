@@ -54,6 +54,12 @@ public:
 
   static bool isMacro(const std::string& name);
 
+  /** Record baseline predefined macros so user \newcommand definitions can be cleared after parse. */
+  static void markBaseline();
+
+  /** Remove all user-defined macros/environments added after markBaseline(). */
+  static void resetUserMacros();
+
   static void _init_();
 
   static void _free_();
@@ -88,6 +94,9 @@ public:
 
   /** Get the macro info from given name, return nullptr if not found. */
   static MacroInfo* get(const std::string& name);
+
+  /** Remove a macro if present. */
+  static void remove(const std::string& name);
 
   // Number of arguments
   const int argc;

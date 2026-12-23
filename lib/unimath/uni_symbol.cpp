@@ -2913,6 +2913,11 @@ const Symbol* Symbol::get(const char* name) {
   return _symbols + i;
 }
 
+const Symbol* Symbol::all(int& count) {
+  count = _count;
+  return _symbols;
+}
+
 AtomType Symbol::type() const {
   return static_cast<AtomType>(flag >> 8);
 }

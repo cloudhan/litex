@@ -1,11 +1,16 @@
 #include "macro/macro.h"
 
+#include <set>
 #include <string>
 
 #include "macro/macro_misc.h"
 
 using namespace std;
 using namespace microtex;
+
+namespace {
+std::set<std::string> g_baselineMacros;
+}  // namespace
 
 bool NewCommandMacro::_errIfConflict = true;
 
@@ -114,6 +119,27 @@ void NewEnvironmentMacro::addRenewEnvironment(
   addRenewCommand(name + "@env", begDef + " #" + toString(argc + 1) + " " + endDef, argc + 1);
 }
 
+void NewCommandMacro::markBaseline() {
+  g_baselineMacros.clear();
+  for (const auto& kv : _codes) {
+    g_baselineMacros.insert(kv.first);
+  }
+}
+
+void NewCommandMacro::resetUserMacros() {
+  std::vector<std::string> toErase;
+  for (const auto& kv : _codes) {
+    if (g_baselineMacros.find(kv.first) == g_baselineMacros.end()) {
+      toErase.push_back(kv.first);
+    }
+  }
+  for (const auto& name : toErase) {
+    _codes.erase(name);
+    _replacements.erase(name);
+    MacroInfo::remove(name);
+  }
+}
+
 void NewCommandMacro::_free_() {
   delete _instance;
 }
@@ -122,6 +148,14 @@ void MacroInfo::add(const string& name, MacroInfo* mac) {
   auto it = _commands.find(name);
   if (it != _commands.end()) delete it->second;
   _commands[name] = mac;
+}
+
+void MacroInfo::remove(const string& name) {
+  auto it = _commands.find(name);
+  if (it != _commands.end()) {
+    delete it->second;
+    _commands.erase(it);
+  }
 }
 
 MacroInfo* MacroInfo::get(const std::string& name) {

@@ -99,9 +99,9 @@ public:
   explicit BinaryDataReader(size_t len, const u8* data) : _len(len), _data(data) {}
 
   const u8* readBytes(size_t bytes) override {
-    if (_index >= _len) throw ex_eof("end of data");
+    if (_index + bytes > _len) throw ex_eof("end of data");
     const u8* p = _data + _index;
-    _index += bytes;
+    _index += static_cast<u32>(bytes);
     return p;
   }
 

@@ -99,12 +99,13 @@ void Parser::addRow() const {
 }
 
 string Parser::getGroup(char openclose) {
+  if (_pos >= _len) return "";
   int spos = _pos;
-  char ch;
+  char ch = '\0';
 
   do {
     ch = _latex[_pos++];
-    if (ch == ESCAPE) _pos++;
+    if (ch == ESCAPE && _pos < _len) _pos++;
   } while (_pos < _len && ch != openclose);
 
   if (ch == openclose) return _latex.substr(spos, _pos - spos - 1);
@@ -156,8 +157,12 @@ string Parser::getGroup(const string& open, const string& close) {
     char c1;
 
     if (prev != ESCAPE && c == ' ') {
-      while (_pos < _len && _latex[_pos++] == ' ') buf.append(1, ' ');
-      c = _latex[--_pos];
+      while (_pos < _len && _latex[_pos] == ' ') {
+        buf.append(1, ' ');
+        _pos++;
+      }
+      if (_pos >= _len) break;
+      c = _latex[_pos];
       if (isValidCharInCmd(prev) && isValidCharInCmd(c)) {
         oc = cc = 0;
       }
@@ -335,12 +340,12 @@ void Parser::skipWhiteSpace(int count) {
 
 string Parser::forwardBalancedGroup() {
   if (_group == 0) {
-    const string& sub = _latex.substr(_pos);
+    const string sub = _pos < _len ? _latex.substr(_pos) : "";
     finish();
     return sub;
   }
   int closing = _group;
-  auto i = _latex.length() - 1;
+  int i = static_cast<int>(_latex.length()) - 1;
   for (; i >= _pos; i--) {
     auto ch = _latex[i];
     if (ch == R_GROUP) {
@@ -351,7 +356,7 @@ string Parser::forwardBalancedGroup() {
   if (closing != 0) {
     throw ex_parse("Found a closing '}' without an opening '{'!");
   }
-  const string& sub = _latex.substr(_pos, i - _pos);
+  const string sub = _latex.substr(_pos, i - _pos);
   _pos = i;
   return sub;
 }
@@ -382,10 +387,16 @@ void Parser::getOptsArgs(int argc, int opts, Args& args) {
 
   auto getArg = [&](int i) {  // NOLINT(misc-no-recursion)
     skipWhiteSpace();
+    if (_pos >= _len) {
+      args[i] = "";
+      return;
+    }
     try {
       args[i] = getGroup(L_GROUP, R_GROUP);
-    } catch (ex_parse& e) {
-      if (_latex[_pos] != '\\') {
+    } catch (ex_parse&) {
+      if (_pos >= _len) {
+        args[i] = "";
+      } else if (_latex[_pos] != '\\') {
         args[i] = toString(_latex[_pos]);
         _pos++;
       } else {
@@ -520,6 +531,10 @@ sptr<Atom> Parser::getScripts(char first) {
     _formula->_root = nullptr;
   }
 
+  if (atom == nullptr) {
+    return sptrOf<ScriptsAtom>(nullptr, sub, sup);
+  }
+
   // Check if previous atom is CumulativeScriptsAtom
   auto* ca = dynamic_cast<CumulativeScriptsAtom*>(atom.get());
   if (ca != nullptr) {
@@ -643,15 +658,20 @@ void Parser::inflateNewCmd(string& cmd, Args& args, int& pos) {
 
 void Parser::inflateEnv(string& cmd, Args& args, int& pos) {
   getOptsArgs(1, 0, args);
-  string env = args[1] + "@env";
+  const string raw_env = args[1];
+  string base_env = raw_env;
+  if (!base_env.empty() && base_env.back() == '*') {
+    base_env.pop_back();
+  }
+  string env = base_env + "@env";
   auto mac = MacroInfo::get(env);
   if (mac == nullptr) {
-    throw ex_parse("Unknown environment: " + args[1]);
+    throw ex_parse("Unknown environment: " + raw_env);
   }
   vector<string> optargs;
   getOptsArgs(mac->argc - 1, 0, optargs);
-  string grp = getGroup("\\begin{" + args[1] + "}", "\\end{" + args[1] + "}");
-  string expr = "{\\makeatletter \\" + args[1] + "@env";
+  string grp = getGroup("\\begin{" + raw_env + "}", "\\end{" + raw_env + "}");
+  string expr = "{\\makeatletter \\" + base_env + "@env";
   for (int i = 1; i <= mac->argc - 1; i++) expr += "{" + optargs[i] + "}";
   expr += "{" + grp + "}\\makeatother}";
   _latex.replace(pos, _pos - pos, expr);
@@ -720,7 +740,7 @@ void Parser::parse() {
           _formula->add(sptrOf<BreakMarkAtom>());
           while (_pos < _len) {
             ch = _latex[_pos];
-            if (ch != ' ' || ch != '\t' || ch != '\r') break;
+            if (ch != ' ' && ch != '\t' && ch != '\r') break;
             _pos++;
           }
         }
@@ -730,7 +750,7 @@ void Parser::parse() {
         if (!_isMathMode) {  // we are in text mode
           TexStyle style = TexStyle::text;
           bool doubleDollar = false;
-          if (_latex[_pos] == DOLLAR) {
+          if (_pos < _len && _latex[_pos] == DOLLAR) {
             style = TexStyle::display;
             doubleDollar = true;
             _pos++;
@@ -739,7 +759,7 @@ void Parser::parse() {
           auto atom = sptrOf<MathAtom>(Formula(*this, getGroup(DOLLAR), false)._root, style);
           _formula->add(atom);
           if (doubleDollar) {
-            if (_latex[_pos] == DOLLAR) _pos++;
+            if (_pos < _len && _latex[_pos] == DOLLAR) _pos++;
           }
         }
       } break;

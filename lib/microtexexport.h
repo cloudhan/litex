@@ -6,7 +6,9 @@
 #endif
 
 // msvc
-#ifdef _MSC_VER
+#if defined(MICROTEX_STATIC)
+#   define MICROTEX_EXPORT
+#elif defined(_MSC_VER)
 #   if defined(MICROTEX_LIBRARY)
 #       define MICROTEX_EXPORT __declspec(dllexport)
 #   else

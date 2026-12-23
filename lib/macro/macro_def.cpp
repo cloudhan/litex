@@ -371,6 +371,7 @@ void NewCommandMacro::_init_() {
   env(1, "alignedat", "\\alignedat@@env{#1}{", "}");
   env(0, "multline", "\\multline@@env{", "}");
   env(0, "cases", "\\left\\{\\begin{array}{@{}ll@{\\,}}", "\\end{array}\\right.");
+  env(0, "dcases", "\\left\\{\\begin{array}{@{}ll@{\\,}}", "\\end{array}\\right.");
   env(0, "rcases", "\\left.\\begin{array}{@{}ll@{\\,}}", "\\end{array}\\right\\}");
   env(0, "split", "\\begin{array}{r@{\\;}l}", "\\end{array}");
   env(0, "gather", "\\gather@@env{", "}");
@@ -383,6 +384,9 @@ void NewCommandMacro::_init_() {
   cmd(1, "operatorname", "\\mathop{\\mathrm{#1}}\\nolimits ");
   cmd(2, "DeclareMathOperator", "\\newcommand{#1}{\\mathop{\\mathrm{#2}}\\nolimits}");
   cmd(1, "substack", "{\\scriptstyle\\begin{array}{c}#1\\end{array}}");
+  cmd(1, "tag", "\\quad\\mathrm{(#1)}");
+  cmd(1, "label", "");
+  cmd(1, "eqref", "\\mathrm{(#1)}");
   cmd(2, "dfrac", "\\genfrac{}{}{1}{}{#1}{#2}");
   cmd(2, "tfrac", "\\genfrac{}{}{1}{1}{#1}{#2}");
   cmd(2, "dbinom", "\\genfrac{(}{)}{0pt}{}{#1}{#2}");
@@ -415,4 +419,5 @@ void NewCommandMacro::_init_() {
     "}}"
   );
   // endregion
+  NewCommandMacro::markBaseline();
 }

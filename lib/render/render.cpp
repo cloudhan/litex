@@ -99,9 +99,26 @@ int Render::getWidth() const {
   return (int)(_data->root->_width * _data->fixedScale);
 }
 
+float Render::getWidthF() const {
+  return _data->root->_width * _data->fixedScale;
+}
+
+float Render::getHeightF() const {
+  return _data->root->vlen() * _data->fixedScale;
+}
+
+float Render::getDepthF() const {
+  return _data->root->_depth * _data->fixedScale;
+}
+
+float Render::getAscentF() const {
+  return _data->root->_height * _data->fixedScale;
+}
+
 float Render::getBaseline() const {
   auto box = _data->root;
-  return box->_height / box->vlen();
+  const float vlen = box->vlen();
+  return vlen > 0.f ? (box->_height / vlen) : 1.f;
 }
 
 bool Render::isSplit() const {

@@ -1,0 +1,5 @@
+#pragma once
+
+#define MICROTEX_VERSION_MAJOR 2
+#define MICROTEX_VERSION_MINOR 0
+#define MICROTEX_VERSION_PATCH 0
